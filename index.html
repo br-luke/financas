@@ -1472,7 +1472,19 @@ function linhasDaFatura(pages, umaColuna) {
     const its = pg.items.filter(i => i.str && i.str.trim());
     const xs = its.filter(i => reData.test(i.str.trim())).map(i => i.x).sort((a, b) => a - b);
     let corte = umaColuna ? Infinity : pg.width / 2;
-    if (xs.length && !umaColuna) { const dir = xs.filter(x => x > xs[0] + 120); if (dir.length) corte = Math.min.apply(null, dir) - 4; }
+    if (xs.length && !umaColuna) {
+      const dir = xs.filter(x => x > xs[0] + 120);
+      if (dir.length) corte = Math.min.apply(null, dir) - 4;
+      else {
+        // só a coluna da esquerda tem compras: o corte fica logo depois do valor de cada compra
+        const reVal = /^-?\d{1,3}(\.\d{3})*,\d{2}$/;
+        const fins = its.filter(i => reData.test(i.str.trim()) && Math.abs(i.x - xs[0]) < 3).map(d => {
+          const vs = its.filter(i => Math.abs(i.y - d.y) < 3 && i.x > d.x + 40 && reVal.test(i.str.trim())).sort((a, b) => a.x - b.x);
+          return vs.length ? vs[0].x + (vs[0].w || 0) : null;
+        }).filter(v => v !== null);
+        if (fins.length) corte = Math.max.apply(null, fins) + 2;
+      }
+    }
     [0, 1].forEach(col => {
       const sel = its.filter(i => (col === 0 ? i.x < corte : i.x >= corte));
       const linhas = [];
@@ -1527,6 +1539,7 @@ async function auditarPdf(i, senhaNova){
     for(let p=1;p<=doc.numPages;p++){ const pg=await doc.getPage(p); const tc=await pg.getTextContent();
       pages.push({width:pg.getViewport({scale:1}).width, items:tc.items.map(t=>({str:t.str, x:t.transform[4], y:t.transform[5], w:t.width}))}); }
     const linhas = linhasDaFatura(pages, f.emissor === 'porto');
+    window._audLinhas = linhas;
     $('audSt').textContent = 'Cruzando '+linhas.length+' linhas com os lançamentos…';
     const r = await api('auditar',{linhas});
     mostraAuditoria(r);
@@ -1551,7 +1564,10 @@ function mostraAuditoria(r){
       <div class="mono small muted">${dataBR(x.data)} · ${esc(x.cartao)}${x.parcela?' · '+esc(x.parcela):''}${x.status.includes('crédito')?' · crédito/estorno':''}</div>
       ${x.obs?`<div class="small muted">${esc(x.obs)}</div>`:''}</div><div class="mono" style="font-weight:600">${brl(x.valor)}</div></div>
       <select class="field" id="auc-${x.i}" style="margin-top:8px;padding:9px 12px;font-size:14px">${[{v:'',t:'Categoria…'}].concat(cats).map(o=>opt(o,x.cat)).join('')}</select></div>`).join('')}</div>
-    ${falta.length?`<button class="btn wide" id="auBtn" style="margin-top:10px" onclick="lancaAuditoria()">Lançar marcados</button>`:'<div class="empty">Tudo o que está na fatura já estava lançado. 👌</div>'}
+    ${falta.length?`<button class="btn wide" id="auBtn" style="margin-top:10px" onclick="lancaAuditoria()">Lançar marcados</button>`
+      : r.itens.length ? '<div class="empty">Tudo o que está na fatura já estava lançado. 👌</div>'
+      : `<div class="small muted" style="margin:6px 0 10px">O PDF abriu (${(window._audLinhas||[]).length} linhas de texto), mas o leitor não entendeu o formato desta fatura. Copie o texto lido e cole na conversa com o Claude para ele ajustar.</div>
+         <button class="btn wide" type="button" onclick="copiar((window._audLinhas||[]).join('\\n'),'Texto copiado ✓ — cole na conversa')">📋 Copiar texto lido do PDF</button>`}
     <details style="margin-top:12px"><summary class="small muted">✅ Já lançados (${ok.length})</summary><div class="list">${ok.map(x=>`<div class="it"><div class="d"><div class="a">${esc(x.desc)}</div><div class="b">${dataBR(x.data)} · ${esc(x.obs)}</div></div><div class="r">${brl(x.valor)}</div></div>`).join('')}</div></details>`);
 }
 async function lancaAuditoria(){
