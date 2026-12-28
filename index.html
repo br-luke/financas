@@ -1313,7 +1313,7 @@ function listaPagarHTML(L, prox){
   return L.map(c=>`<div class="it tap" onclick="formPagar('${encodeURIComponent(c.chave)}','${c._ym}')"><span class="st ${c.status}"></span>
     <div class="d"><div class="a">${esc(c.desc)}${c.doEmail?' <span class="muted" style="font-size:12px">📧</span>':''}</div><div class="b">${c.status==='paga'&&c.pago
       ? `✓ paga ${dataBR(c.pago.data)}${c.pago.quem?' por '+esc(c.pago.quem):''}`
-      : `${c.semDia?'sem dia definido':'vence '+dataBR(c.venc)} · ${esc(c.quem||'—')} · ${esc(ST_TXT[c.status]||c.status)}${c.codigo?' · 📋 código':''}${c.pagarCom?' · ⚡ Pix':''}`}</div></div>
+      : `${c.semDia?'sem dia definido':'vence '+dataBR(c.venc)}${c.parcela?' · '+esc(c.parcela):''} · ${esc(c.quem||'—')} · ${esc(ST_TXT[c.status]||c.status)}${c.codigo?' · 📋 código':''}${c.pagarCom?' · ⚡ Pix':''}`}</div></div>
     <div class="r">${brl(c.pago&&c.pago.valor!=null?c.pago.valor:c.valor)}</div></div>`).join('');
 }
 function contasComYm(){
@@ -1365,7 +1365,7 @@ function formPagar(chEnc, ym){
     pagar += `<div style="margin-top:10px"><a class="small acc" href="#" onclick="formCodigo();return false">${c.codigo?'Trocar o código':'+ Adicionar código manualmente'}</a></div>`;
   }
   const campos = [
-    {tipo:'info', id:'_i', html:`<b>${esc(c.desc)}</b> · ${ymLabel(ym)}<br>${c.semDia?'Sem dia de vencimento (defina em Editar conta)':'Vence '+dataBR(c.venc)} · ${esc(c.forma||'')} · ${esc(c.quem||'')}<br>${c.doEmail?'Valor da conta (e-mail)':'Previsto'}: <b>${brl(c.valor)}</b>${c.doEmail&&c.previsto&&Math.abs(c.previsto-c.valor)>0.009?' <span class="muted">(estimado '+brl(c.previsto)+')</span>':''}${pago?`<br>✅ Paga em ${dataBR(c.pago.data)}${c.pago.quem?' por '+esc(c.pago.quem):''}${c.pago.valor!=null?' · '+brl(c.pago.valor):''}`:''}${pagar}`},
+    {tipo:'info', id:'_i', html:`<b>${esc(c.desc)}</b>${c.parcela?' · parcela <b>'+esc(c.parcela)+'</b>':''} · ${ymLabel(ym)}<br>${c.semDia?'Sem dia de vencimento (defina em Editar conta)':'Vence '+dataBR(c.venc)} · ${esc(c.forma||'')} · ${esc(c.quem||'')}<br>${c.doEmail?'Valor da conta (e-mail)':'Previsto'}: <b>${brl(c.valor)}</b>${c.doEmail&&c.previsto&&Math.abs(c.previsto-c.valor)>0.009?' <span class="muted">(estimado '+brl(c.previsto)+')</span>':''}${pago?`<br>✅ Paga em ${dataBR(c.pago.data)}${c.pago.quem?' por '+esc(c.pago.quem):''}${c.pago.valor!=null?' · '+brl(c.pago.valor):''}`:''}${pagar}`},
   ];
   if(!pago) campos.push({id:'valor', label:'Valor pago', tipo:'valor', valor:c.valor, meia:true}, {id:'data', label:'Pago em', tipo:'data', valor:hojeISO(), meia:true},
     {tipo:'info', id:'_q', html:`Depois de pagar no banco, marque aqui. Vai ficar registrado como pago por <b>${esc(cfg.quem)}</b>.`});
