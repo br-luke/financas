@@ -534,6 +534,7 @@ async function carregar(ym){
   const alvo = ym || mesAtual();
   if(Date.now() - _fresco < 4000 && D && D.mes === alvo) return;   // acabou de chegar junto com a alteração
   const meu = ++_pedido;
+  if(!ym) preBusca();                          // já pede os meses vizinhos junto, em paralelo
   if(MESES_CACHE[alvo] && (!D || D.mes !== alvo)){ D = MESES_CACHE[alvo]; render(); }
   status('busy','Atualizando…');
   try{
@@ -543,7 +544,7 @@ async function carregar(ym){
     if(meu !== _pedido) return;                 // já pediram outro mês: não troca a tela
     D = j; render();
     window._erroSync = null; const h = new Date(); status('ok', 'Atualizado às '+String(h.getHours()).padStart(2,'0')+':'+String(h.getMinutes()).padStart(2,'0'));
-    if(!ym) setTimeout(preBusca, 600);
+
   }catch(e){
     if(meu !== _pedido) return;
     const rede = /failed to fetch|load failed|network|json/i.test(String(e.message)) || e.name==='TypeError' || e.name==='SyntaxError';
@@ -554,14 +555,15 @@ async function carregar(ym){
 }
 // depois de abrir, busca o mês anterior e o próximo em segundo plano
 let _preOk = 0;
-async function preBusca(){
-  if(!D || !D.meses || Date.now()-_preOk < 5*60000) return;
+function preBusca(){
+  if(Date.now()-_preOk < 2*60000) return;
   _preOk = Date.now();
-  const i = D.meses.indexOf(mesAtual());
-  for(const k of [i+1, i-1, i+2]){
-    const ym = D.meses[k]; if(!ym) continue;
-    try{ guardaMes(await api('app', {ym})); }catch(e){ return; }
-  }
+  const [y,m] = mesAtual().split('-').map(Number);
+  [1,-1].forEach(k=>{
+    const d = new Date(y, m-1+k, 1), ym = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+    if(D && D.meses && D.meses.length && D.meses.indexOf(ym)<0) return;
+    api('app',{ym}).then(guardaMes).catch(()=>{});
+  });
 }
 
 /* ---------- render ---------- */
@@ -733,6 +735,7 @@ function opcoesCat(sel){
   return '<option value="">Categoria…</option>' + L.map(c=>`<option ${c===sel?'selected':''}>${esc(c)}</option>`).join('');
 }
 function preencheSelects(){
+  if(!$('lnCat') || !$('segTipo')) return;      // uma janela de formulário está aberta; preenche ao fechar
   const tipo = segVal('segTipo');
   const L = tipo==='Receita' ? ((D&&D.listaReceitas)||['💼 Salário','🧰 Projetos','💰 Outras receitas']) : ((D&&D.listaCategorias)||[]);
   const cur = $('lnCat').value;
@@ -852,7 +855,7 @@ async function salvaSalario(q){
     fechaSheet(); if(!D.demo) carregar();
   }catch(e){ toast('Erro: '+e.message); b.disabled=false; b.textContent='Salvar salário'; }
 }
-function restauraSheet(){ const s=$('sheet'); if(SHEET_HTML){ s.innerHTML=SHEET_HTML; ligaSegs(); } s.dataset.modo='lancar'; }
+function restauraSheet(){ const s=$('sheet'); if(SHEET_HTML){ s.innerHTML=SHEET_HTML; ligaSegs(); } s.dataset.modo='lancar'; try{ preencheSelects(); }catch(e){} }
 async function salvaRegra(ch, apagar){
   ch = decodeURIComponent(ch); const cat = apagar ? '' : $('rgCat').value;
   try{
@@ -879,8 +882,8 @@ function linkMapa(p){
 }
 
 /* ---------- ajustes ---------- */
-function segVal(id){ const b = $(id).querySelector('button.on'); return b ? b.dataset.v : null; }
-function setSeg(id, v){ $(id).querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.v===v)); }
+function segVal(id){ if(!$(id)) return null; const b = $(id).querySelector('button.on'); return b ? b.dataset.v : null; }
+function setSeg(id, v){ if(!$(id)) return; $(id).querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.v===v)); }
 function ligaSegs(){
   document.querySelectorAll('.seg').forEach(s=>s.querySelectorAll('button').forEach(b=>b.onclick=()=>{
     setSeg(s.id, b.dataset.v);
