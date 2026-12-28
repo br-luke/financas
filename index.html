@@ -175,7 +175,7 @@ input.field[type=date]::-webkit-date-and-time-value{text-align:left}
 .setrow{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line-2)}
 .setrow:first-of-type{border-top:0}
 .setrow .t{flex:1}.setrow .t small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
-.toast{position:fixed;left:50%;top:calc(var(--safe-t) + 12px);transform:translate(-50%,-140%);background:var(--sheet);box-shadow:var(--shadow);border:1px solid var(--line);padding:10px 16px;border-radius:99px;z-index:40;transition:.25s;font-size:14px;white-space:nowrap}
+.toast{position:fixed;left:50%;top:calc(var(--safe-t) + 12px);transform:translate(-50%,-140%);background:var(--sheet);box-shadow:var(--shadow);border:1px solid var(--line);padding:10px 16px;border-radius:18px;z-index:40;transition:.25s;font-size:14px;line-height:1.35;white-space:normal;width:max-content;max-width:calc(100vw - 28px);text-align:center;overflow-wrap:anywhere}
 .toast.on{transform:translate(-50%,0)}
 .sync{position:fixed;top:calc(var(--safe-t) + 8px);right:14px;font-family:var(--font-mono);font-size:12px;font-weight:600;color:var(--ink);z-index:35;display:flex;align-items:center;gap:7px;background:var(--sheet);border:1px solid var(--line);padding:6px 12px;border-radius:99px;box-shadow:0 6px 20px -8px #0009;-webkit-transform:translateZ(0);transform:translateZ(0)}
 .codebox{font-family:var(--font-mono);font-size:13px;word-break:break-all;background:var(--line-2);border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0 8px;line-height:1.45;user-select:all;-webkit-user-select:all}
@@ -494,7 +494,14 @@ const ymLabel = ym => { const [y,m]=ym.split('-'); return MESES_L[+m-1]+' de '+y
 const ymShort = ym => { const [y,m]=ym.split('-'); return MESES[+m-1].charAt(0)+MESES[+m-1].slice(1).toLowerCase()+'/'+y.slice(2); };
 const dataBR = s => { if(!s) return ''; const [y,m,d]=String(s).slice(0,10).split('-'); return d+'/'+m; };
 
-function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('on'),2600); }
+function amigavel(msg){
+  msg = String(msg||'');
+  if(/googleapis\.com\/auth|permiss[ãa]o|permission|autoriza/i.test(msg))
+    return /gmail/i.test(msg) ? '⚠️ Falta autorizar o Gmail. No Apps Script, rode a função "autorizar", aceite as permissões e publique uma nova versão.'
+                              : '⚠️ Falta autorizar o script. No Apps Script, rode a função "autorizar", aceite e publique uma nova versão.';
+  return msg.length > 220 ? msg.slice(0,220)+'…' : msg;
+}
+function toast(msg){ const t=$('toast'); msg=amigavel(msg); t.textContent=msg; t.classList.add('on'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('on'), Math.min(9000, 2600 + msg.length*45)); t.onclick=()=>t.classList.remove('on'); }
 function status(s, txt){ $('dot').className='dot'+(s==='busy'?' busy':s==='off'?' off':''); $('synctxt').textContent=txt; document.querySelector('.sync').className='sync'+(s==='busy'?' busy':s==='off'?' off':''); }
 
 /* ---------- conversa com o Apps Script (GET ?d=JSON) ---------- */
