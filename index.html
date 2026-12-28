@@ -518,20 +518,49 @@ async function api(acao, extra={}){
   return j;
 }
 
+// guarda os meses já vistos: troca de mês mostra na hora e atualiza por trás
+const MESES_CACHE = LS.get('mesCache', {});
+function guardaMes(j){
+  if(!j || !j.mes) return;
+  MESES_CACHE[j.mes] = j;
+  const n = k=>{ const [y,m]=k.split('-').map(Number); return y*12+m; }, dist = k=>Math.abs(n(k)-n(mesAtual()));
+  const ks = Object.keys(MESES_CACHE);
+  if(ks.length > 8) ks.sort((a,b)=>dist(a)-dist(b)).slice(8).forEach(k=>delete MESES_CACHE[k]);
+  LS.set('mesCache', MESES_CACHE);
+}
+let _pedido = 0;
 async function carregar(ym){
   if(!cfg.url){ D = DEMO(); render(); return; }
-  if(Date.now() - _fresco < 4000 && D && D.mes === (ym || mesAtual())) return;   // acabou de chegar junto com a alteração
+  const alvo = ym || mesAtual();
+  if(Date.now() - _fresco < 4000 && D && D.mes === alvo) return;   // acabou de chegar junto com a alteração
+  const meu = ++_pedido;
+  if(MESES_CACHE[alvo] && (!D || D.mes !== alvo)){ D = MESES_CACHE[alvo]; render(); }
   status('busy','Atualizando…');
   try{
     const j = await api('app', ym ? {ym} : {});
-    D = j; if(!ym) LS.set('cache', j);
-    render();
+    guardaMes(j);
+    if(!ym) LS.set('cache', j);
+    if(meu !== _pedido) return;                 // já pediram outro mês: não troca a tela
+    D = j; render();
     window._erroSync = null; const h = new Date(); status('ok', 'Atualizado às '+String(h.getHours()).padStart(2,'0')+':'+String(h.getMinutes()).padStart(2,'0'));
+    if(!ym) setTimeout(preBusca, 600);
   }catch(e){
+    if(meu !== _pedido) return;
     const rede = /failed to fetch|load failed|network|json/i.test(String(e.message)) || e.name==='TypeError' || e.name==='SyntaxError';
     window._erroSync = e.message;
     status('off', e.message==='sem-conexao' ? 'Sem conexão' : rede ? 'Offline' : 'Erro na planilha');
     if(e.message!=='sem-conexao') toast(rede ? 'Sem internet ou a planilha não respondeu — mostrando os últimos dados' : 'Planilha: '+e.message);
+  }
+}
+// depois de abrir, busca o mês anterior e o próximo em segundo plano
+let _preOk = 0;
+async function preBusca(){
+  if(!D || !D.meses || Date.now()-_preOk < 5*60000) return;
+  _preOk = Date.now();
+  const i = D.meses.indexOf(mesAtual());
+  for(const k of [i+1, i-1, i+2]){
+    const ym = D.meses[k]; if(!ym) continue;
+    try{ guardaMes(await api('app', {ym})); }catch(e){ return; }
   }
 }
 
@@ -1032,7 +1061,7 @@ async function op(acao, body){            // chamada que altera dados
 // dados novos que vieram junto com a resposta de uma alteração (evita uma segunda viagem)
 let _fresco = 0;
 function aplicaDados(j, atual){
-  D = j; if(atual) LS.set('cache', j);
+  D = j; if(atual) LS.set('cache', j); guardaMes(j);
   render(); _fresco = Date.now();
   window._erroSync = null; const h = new Date(); status('ok', 'Atualizado às '+String(h.getHours()).padStart(2,'0')+':'+String(h.getMinutes()).padStart(2,'0'));
 }
