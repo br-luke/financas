@@ -155,7 +155,9 @@ select.field option{background:var(--opt);color:var(--ink)}
 .grab{width:40px;height:5px;border-radius:9px;background:var(--line);margin:4px auto 12px}
 .valor{font-family:var(--font-display);font-weight:900;font-size:58px;background:none;border:0;outline:none;width:100%;color:var(--ink);padding:0}
 .valor::placeholder{color:color-mix(in oklab,var(--ink) 25%,transparent)}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+input.field[type=date]{-webkit-appearance:none;appearance:none;min-width:0;display:block;min-height:48px;text-align:left}
+input.field[type=date]::-webkit-date-and-time-value{text-align:left}
 .stack>*{margin-bottom:8px}
 .seg{display:flex;background:var(--line-2);border:1px solid var(--line);border-radius:99px;padding:3px}
 .seg button{flex:1;border:0;background:none;border-radius:99px;padding:8px 10px;font-size:13px;color:var(--muted);cursor:pointer}
@@ -176,6 +178,7 @@ select.field option{background:var(--opt);color:var(--ink)}
 .toast{position:fixed;left:50%;top:calc(var(--safe-t) + 12px);transform:translate(-50%,-140%);background:var(--sheet);box-shadow:var(--shadow);border:1px solid var(--line);padding:10px 16px;border-radius:99px;z-index:40;transition:.25s;font-size:14px;white-space:nowrap}
 .toast.on{transform:translate(-50%,0)}
 .sync{position:fixed;top:calc(var(--safe-t) + 8px);right:14px;font-family:var(--font-mono);font-size:12px;font-weight:600;color:var(--ink);z-index:35;display:flex;align-items:center;gap:7px;background:var(--sheet);border:1px solid var(--line);padding:6px 12px;border-radius:99px;box-shadow:0 6px 20px -8px #0009;-webkit-transform:translateZ(0);transform:translateZ(0)}
+.codebox{font-family:var(--font-mono);font-size:13px;word-break:break-all;background:var(--line-2);border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0 8px;line-height:1.45;user-select:all;-webkit-user-select:all}
 .sync.busy{border-color:var(--accent);color:var(--accent)} .sync.off{border-color:var(--bad);color:var(--bad)}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--good)}
 .dot.busy{background:var(--accent);animation:pulse 1s infinite}
@@ -208,7 +211,7 @@ textarea.field{min-height:76px;resize:vertical;font-family:var(--font-mono);font
 </style>
 </head>
 <body>
-<div class="sync"><span class="dot" id="dot"></span><span id="synctxt">—</span></div>
+<div class="sync" onclick="if(window._erroSync) toast(_erroSync); else carregar(D&&D.mes!==mesAtual()?D.mes:undefined)"><span class="dot" id="dot"></span><span id="synctxt">—</span></div>
 <div class="toast" id="toast"></div>
 
 <main class="wrap">
@@ -514,10 +517,12 @@ async function carregar(ym){
     const j = await api('app', ym ? {ym} : {});
     D = j; if(!ym) LS.set('cache', j);
     render();
-    const h = new Date(); status('ok', 'Atualizado às '+String(h.getHours()).padStart(2,'0')+':'+String(h.getMinutes()).padStart(2,'0'));
+    window._erroSync = null; const h = new Date(); status('ok', 'Atualizado às '+String(h.getHours()).padStart(2,'0')+':'+String(h.getMinutes()).padStart(2,'0'));
   }catch(e){
-    status('off', e.message==='sem-conexao' ? 'Sem conexão' : 'Offline');
-    if(e.message!=='sem-conexao') toast('Não consegui falar com a planilha');
+    const rede = /failed to fetch|load failed|network|json/i.test(String(e.message)) || e.name==='TypeError' || e.name==='SyntaxError';
+    window._erroSync = e.message;
+    status('off', e.message==='sem-conexao' ? 'Sem conexão' : rede ? 'Offline' : 'Erro na planilha');
+    if(e.message!=='sem-conexao') toast(rede ? 'Sem internet ou a planilha não respondeu — mostrando os últimos dados' : 'Planilha: '+e.message);
   }
 }
 
@@ -1343,25 +1348,39 @@ function copiar(txt, msg){
 function formPagar(chEnc, ym){
   const ch = decodeURIComponent(chEnc); const {a,b} = contasComYm();
   const c = a.concat(b).find(x=>x.chave===ch && x._ym===ym); if(!c) return;
+  window._pc = c;
   const pago = c.status==='paga';
   const ehLink = /^https?:\/\//i.test(c.pagarCom||'');
+  const ehPix = /^000201/.test((c.codigo||'').trim());
+  let pagar = '';
+  if(!pago){
+    if(c.codigo) pagar += `<div class="small muted" style="margin-top:12px">${ehPix?'Pix copia e cola':'Código de barras'} deste mês</div>
+      <div class="codebox">${esc(c.codigo)}</div>
+      <button class="btn wide" type="button" onclick="copiar(_pc.codigo,'Código copiado ✓ — cole no app do banco')">📋 Copiar ${ehPix?'Pix':'código'}</button>`;
+    if(c.pagarCom) pagar += ehLink
+      ? `<button class="btn ${c.codigo?'ghost':''} wide" type="button" style="margin-top:8px" onclick="window.open(_pc.pagarCom,'_blank')">🌐 Abrir site para pagar</button>`
+      : `<div class="small muted" style="margin-top:12px">Chave Pix</div><div class="codebox">${esc(c.pagarCom)}</div>
+         <button class="btn ${c.codigo?'ghost':''} wide" type="button" onclick="copiar(_pc.pagarCom,'Chave Pix copiada ✓')">⚡ Copiar chave Pix</button>`;
+    if(!c.codigo && !c.pagarCom) pagar += `<div class="small muted" style="margin-top:12px">${/d[ée]bito autom/i.test(c.forma||'')?'Essa conta é paga no débito automático.':'Ainda não tem código para pagar este mês. Ele aparece aqui sozinho quando a conta chega no seu e-mail.'}</div>`;
+    pagar += `<div style="margin-top:10px"><a class="small acc" href="#" onclick="formCodigo();return false">${c.codigo?'Trocar o código':'+ Adicionar código manualmente'}</a></div>`;
+  }
   const campos = [
-    {tipo:'info', id:'_i', html:`<b>${esc(c.desc)}</b> · ${ymLabel(ym)}<br>${c.semDia?'Sem dia de vencimento (defina na recorrente)':'Vence '+dataBR(c.venc)} · ${esc(c.forma||'')} · ${esc(c.quem||'')}<br>${c.doEmail?'Valor da conta (e-mail)':'Previsto'}: <b>${brl(c.valor)}</b>${c.doEmail&&c.previsto&&Math.abs(c.previsto-c.valor)>0.009?' <span class="muted">(estimado '+brl(c.previsto)+')</span>':''}${pago?`<br>✅ Paga em ${dataBR(c.pago.data)}${c.pago.quem?' por '+esc(c.pago.quem):''}${c.pago.valor!=null?' · '+brl(c.pago.valor):''}`:''}`},
-    {id:'codigo', label:'Código do mês (boleto ou Pix copia e cola)', tipo:'area', valor:c.codigo||'', ph:'Cole aqui o código de barras ou o Pix copia e cola'},
+    {tipo:'info', id:'_i', html:`<b>${esc(c.desc)}</b> · ${ymLabel(ym)}<br>${c.semDia?'Sem dia de vencimento (defina em Editar conta)':'Vence '+dataBR(c.venc)} · ${esc(c.forma||'')} · ${esc(c.quem||'')}<br>${c.doEmail?'Valor da conta (e-mail)':'Previsto'}: <b>${brl(c.valor)}</b>${c.doEmail&&c.previsto&&Math.abs(c.previsto-c.valor)>0.009?' <span class="muted">(estimado '+brl(c.previsto)+')</span>':''}${pago?`<br>✅ Paga em ${dataBR(c.pago.data)}${c.pago.quem?' por '+esc(c.pago.quem):''}${c.pago.valor!=null?' · '+brl(c.pago.valor):''}`:''}${pagar}`},
   ];
   if(!pago) campos.push({id:'valor', label:'Valor pago', tipo:'valor', valor:c.valor, meia:true}, {id:'data', label:'Pago em', tipo:'data', valor:hojeISO(), meia:true},
-    {tipo:'info', id:'_q', html:`Vai ficar registrado como pago por <b>${esc(cfg.quem)}</b>.`});
+    {tipo:'info', id:'_q', html:`Depois de pagar no banco, marque aqui. Vai ficar registrado como pago por <b>${esc(cfg.quem)}</b>.`});
   const acoes = [];
-  if(!pago) acoes.push({txt:'✓ Marcar como paga', fn: async v=>{
-    if(v.codigo!==(c.codigo||'')) await op('pagar',{op:'codigo', chave:c.chave, ym, codigo:v.codigo});
-    return op('pagar',{op:'pagar', chave:c.chave, ym, valor:v.valor, data:v.data, quem:cfg.quem}); }});
+  if(!pago) acoes.push({txt:'✓ Marcar como paga', fn: v=>op('pagar',{op:'pagar', chave:c.chave, ym, valor:v.valor, data:v.data, quem:cfg.quem})});
   else acoes.push({txt:'Desfazer pagamento', estilo:'ghost', fn: ()=>op('pagar',{op:'desfazer', chave:c.chave, ym})});
-  if(c.codigo) acoes.push({txt:'📋 Copiar código', estilo:'ghost', fn: ()=>{ copiar(c.codigo,'Código copiado ✓'); return false; }});
-  if(c.pagarCom) acoes.push(ehLink ? {txt:'🌐 Abrir site', estilo:'ghost', fn: ()=>{ window.open(c.pagarCom,'_blank'); return false; }}
-                                   : {txt:'⚡ Copiar chave Pix', estilo:'ghost', fn: ()=>{ copiar(c.pagarCom,'Chave Pix copiada ✓'); return false; }});
-  acoes.push({txt:'Salvar código', estilo:'ghost', fn: v=>op('pagar',{op:'codigo', chave:c.chave, ym, codigo:v.codigo})});
   if(c.tipo==='rec') acoes.push({txt:'Editar conta', estilo:'ghost', fn: ()=>{ formRecorrente(c.linhaRec); return false; }});
   form({titulo:'Conta', icone:'💸', aside:`<span class="tag ${c.status==='atrasada'?'red':c.status==='paga'?'ok':''}">${esc(ST_TXT[c.status]||'')}</span>`, campos, acoes});
+}
+function formCodigo(){
+  const c = window._pc;
+  form({titulo:'Código do mês', icone:'📋', aside:esc(c.desc), campos:[
+      {tipo:'info', id:'_c', html:'Use só se a conta veio em papel ou por outro lugar. Cole o código de barras ou o Pix copia e cola deste mês.'},
+      {id:'codigo', label:'Código', tipo:'area', valor:c.codigo||'', ph:'Cole aqui', foco:true}],
+    acoes:[{txt:'Salvar código', fn: v=>op('pagar',{op:'codigo', chave:c.chave, ym:c._ym, codigo:v.codigo})}]});
 }
 async function buscaEmail(){
   const b=$('btnEmail'); b.disabled=true; b.textContent='Lendo o e-mail…';
