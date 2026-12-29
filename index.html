@@ -314,7 +314,7 @@ textarea.field{min-height:76px;resize:vertical;font-family:var(--font-mono);font
     <div class="small muted" style="text-align:center;margin-top:8px">Também roda sozinho todo dia às 7h, se o lembrete estiver ligado.</div>
   </div>
   <div class="view" id="v-fat">
-  <div class="card soBruno" id="cardAud">
+  <div class="card soAuditoria" id="cardAud">
     <div class="hd"><div class="ic">🔍</div><div class="lbl">Auditoria da fatura</div></div>
     <div class="small muted" style="margin-bottom:10px">Abre o PDF da fatura que chegou no seu e-mail, cruza com o que já foi lançado e mostra o que faltou.</div>
     <button class="btn wide" onclick="abreAuditoria()">Auditar fatura do e-mail</button>
@@ -393,13 +393,21 @@ textarea.field{min-height:76px;resize:vertical;font-family:var(--font-mono);font
 <section class="page" id="p-ajustes">
   <h1 class="title">Ajustes</h1>
   <div class="card">
-    <div class="hd"><div class="ic">🔗</div><div class="lbl">Conexão com a planilha</div></div>
+    <div class="hd"><div class="ic">🔗</div><div class="lbl">Conexão com a planilha</div><div class="aside" id="euNome">—</div></div>
     <div class="stack">
+      <textarea class="field" id="cfgConvite" rows="2" placeholder="Recebeu um convite? Cole aqui" autocomplete="off" autocapitalize="off"></textarea>
+      <button class="btn ghost wide" id="btnConvite" onclick="usaConvite()">Entrar com convite</button>
       <input class="field" id="cfgUrl" placeholder="Endereço do script (https://script.google.com/…/exec)" autocomplete="off" autocapitalize="off">
       <input class="field" id="cfgTok" placeholder="Chave" autocomplete="off" autocapitalize="off" type="password">
       <button class="btn wide" onclick="salvaConexao()">Salvar e conectar</button>
+      <button class="btn ghost wide" id="btnMinhaChave" style="display:none" onclick="copiar(cfg.token,'Chave copiada ✓ — cole nos seus atalhos')">🔑 Copiar minha chave (para os atalhos)</button>
     </div>
     <div class="muted small">Fica guardado só neste celular.</div>
+  </div>
+  <div class="card" id="cardUsuarios" style="display:none">
+    <div class="hd"><div class="ic">👥</div><div class="lbl">Usuários</div></div>
+    <div class="small muted" style="margin-bottom:10px">Chave de cada pessoa, convites e o que cada uma pode ver e editar.</div>
+    <button class="btn wide" onclick="abreUsuarios()">Usuários e permissões</button>
   </div>
   <div class="card">
     <div class="hd"><div class="ic">💼</div><div class="lbl">Salários líquidos</div><div class="aside">muda a partir do mês escolhido</div></div>
@@ -407,14 +415,14 @@ textarea.field{min-height:76px;resize:vertical;font-family:var(--font-mono);font
   </div>
   <div class="card">
     <div class="hd"><div class="ic">☺</div><div class="lbl">Preferências</div></div>
-    <div class="setrow"><div class="t">Quem está usando<small>Vai como "Quem" nos lançamentos</small></div><div class="seg" id="segQuem"><button data-v="Bruno">Bruno</button><button data-v="Amanda">Amanda</button></div></div>
-    <div class="setrow"><div class="t">Mostrar Projetos<small>Aba dos projetos por fora</small></div><div class="seg" id="segPrjOn"><button data-v="sim">Sim</button><button data-v="nao">Não</button></div></div>
+    <div class="setrow" id="rowQuem"><div class="t">Quem está usando<small>Vai como "Quem" nos lançamentos</small></div><div class="seg" id="segQuem"><button data-v="Bruno">Bruno</button><button data-v="Amanda">Amanda</button></div></div>
+    <div class="setrow" id="rowPrj"><div class="t">Mostrar Projetos<small>Aba dos projetos por fora</small></div><div class="seg" id="segPrjOn"><button data-v="sim">Sim</button><button data-v="nao">Não</button></div></div>
     <div class="setrow"><div class="t">Abrir local no<small>Botão 📍 das compras</small></div><div class="seg" id="segMapa"><button data-v="google">Google</button><button data-v="apple">Apple</button></div></div>
     <div class="setrow" style="display:block"><div class="t" style="margin-bottom:10px">Tema<small>Cada celular guarda o seu</small></div><div class="temas" id="temas"></div></div>
     <div class="setrow"><div class="t">Fundo</div><div class="seg" id="segFundo"><button data-v="glow">Glow</button><button data-v="wash">Wash</button><button data-v="flat">Flat</button></div></div>
     <div class="setrow" style="display:block" id="rowCor"><div class="t" style="margin-bottom:10px">Cor de destaque</div><div class="sw" id="swCor"></div></div>
   </div>
-  <div class="card">
+  <div class="card" id="cardLembrete">
     <div class="hd"><div class="ic">🔔</div><div class="lbl">Lembrete de contas</div><div class="aside" id="lbStatus">—</div></div>
     <div class="small muted" style="margin-bottom:8px">Todo dia às 7h, um e-mail com as contas que vencem hoje ou amanhã (e as atrasadas).</div>
     <div class="stack">
@@ -422,7 +430,7 @@ textarea.field{min-height:76px;resize:vertical;font-family:var(--font-mono);font
       <div class="btnrow"><button class="btn" onclick="salvaLembrete(true)">Ligar</button><button class="btn ghost" onclick="salvaLembrete(false)">Desligar</button></div>
     </div>
   </div>
-  <div class="card soBruno">
+  <div class="card soAuditoria">
     <div class="hd"><div class="ic">🔑</div><div class="lbl">Senhas dos PDFs das faturas</div><div class="aside">só neste celular</div></div>
     <div class="stack">
       <input class="field" id="pwItau" type="password" placeholder="Itaú: 5 primeiros dígitos do CPF" autocomplete="off" inputmode="numeric">
@@ -443,7 +451,7 @@ textarea.field{min-height:76px;resize:vertical;font-family:var(--font-mono);font
 </section>
 </main>
 
-<button class="fab" onclick="abreLancar()" aria-label="Lançar gasto">✦</button>
+<button class="fab" id="fab" onclick="abreLancar()" aria-label="Lançar gasto">✦</button>
 
 <nav class="nav" id="nav">
   <button data-p="hoje" class="on" aria-label="Hoje"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
@@ -505,14 +513,21 @@ function toast(msg){ const t=$('toast'); msg=amigavel(msg); t.textContent=msg; t
 function status(s, txt){ $('dot').className='dot'+(s==='busy'?' busy':s==='off'?' off':''); $('synctxt').textContent=txt; document.querySelector('.sync').className='sync'+(s==='busy'?' busy':s==='off'?' off':''); }
 
 /* ---------- conversa com o Apps Script (GET ?d=JSON) ---------- */
-async function api(acao, extra={}){
-  if(!cfg.url){ throw new Error('sem-conexao'); }
-  const d = JSON.stringify(Object.assign({acao, token: cfg.token}, extra));
+async function api(acao, extra={}, con=cfg){
+  if(!con.url){ throw new Error('sem-conexao'); }
+  const url = con.url, chave = con.token;
+  const d = JSON.stringify(Object.assign({acao, token: chave}, extra));
   // pedidos grandes (linhas do PDF) vão no corpo, como text/plain para não precisar de preflight
   const r = d.length > 1500
-    ? await fetch(cfg.url, {method:'POST', body:d, headers:{'Content-Type':'text/plain;charset=utf-8'}, redirect:'follow'})
-    : await fetch(cfg.url + (cfg.url.includes('?')?'&':'?') + 'd=' + encodeURIComponent(d), {redirect:'follow'});
+    ? await fetch(url, {method:'POST', body:d, headers:{'Content-Type':'text/plain;charset=utf-8'}, redirect:'follow'})
+    : await fetch(url + (url.includes('?')?'&':'?') + 'd=' + encodeURIComponent(d), {redirect:'follow'});
   const txt = await r.text();
+  if(con===cfg && cfg.token!==chave) throw new Error('A chave mudou');     // resposta atrasada de outra pessoa: descarta
+  if(con===cfg && /^⛔ Chave inválida/.test(txt.trim())){
+    // acesso cancelado: não deixa os dados guardados no celular
+    if(D && !D.demo){ esqueceDados(); toast('Chave cancelada ou inválida. Peça um convite novo.'); setTimeout(()=>location.reload(), 2500); }
+    throw new Error('Chave cancelada ou inválida. Peça um convite novo.');
+  }
   let j; try{ j = JSON.parse(txt); }catch(e){ throw new Error((txt||'').trim().slice(0,160) || 'A planilha não respondeu direito'); }
   if(j && j.ok === false) throw new Error(j.erro || 'erro');
   return j;
@@ -522,6 +537,7 @@ async function api(acao, extra={}){
 const MESES_CACHE = LS.get('mesCache', {});
 function guardaMes(j){
   if(!j || !j.mes) return;
+  confereEu(j);
   MESES_CACHE[j.mes] = j;
   const n = k=>{ const [y,m]=k.split('-').map(Number); return y*12+m; }, dist = k=>Math.abs(n(k)-n(mesAtual()));
   const ks = Object.keys(MESES_CACHE);
@@ -569,7 +585,7 @@ function preBusca(){
 /* ---------- render ---------- */
 function render(){
   if(!D) return;
-  ymSel = D.mes;
+  ymSel = D.mes; renderEu();
   $('demoBanner').innerHTML = D.demo ? '<div class="demo">MODO DEMONSTRAÇÃO · dados de exemplo. Conecte a planilha em Ajustes.</div>' : '';
   renderHoje(); renderFaturas(); renderProjetos(); renderMetas(); renderRegras(); renderSalarios(); preencheSelects();
   renderGastos(); renderRecorrentes(); renderFatMes(); renderPrjList(); aplicaNavPrj(); renderPagar(); renderLembrete();
@@ -609,7 +625,7 @@ function renderHoje(){
   // pendentes
   const P = D.pendentes||[];
   $('pendN').textContent = P.length ? P.length+' em aberto' : 'tudo certo';
-  $('cardPend').style.display = 'block';
+  $('cardPend').style.display = pode('lanc') ? 'block' : 'none';
   $('pendList').innerHTML = P.length ? P.map((p,i)=>`
     <div class="cls" id="pend-${i}">
       <div class="row"><div class="d" style="flex:1;min-width:0"><div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.desc)}</div>
@@ -688,10 +704,12 @@ function renderMetas(){
   const A = D.aportes||{}; const pess = (D.pessoas&&D.pessoas.length? D.pessoas : ['Bruno','Amanda']);
   const pS = A.pctSalario ?? .1, pP = A.pctProjetos ?? .2;
   $('apoPessoas').innerHTML = A.erro ? `<div class="empty">${esc(A.erro)}</div>` : pess.map(q=>{
-    const sug = (A.salarios&&A.salarios[q]||0)*pS + (q===pess[0] ? ((D.projetos&&D.projetos.recebidoMes)||0)*pP : 0);
+    // sem ver o salário (ou os projetos) da pessoa não dá para calcular o sugerido: mostra só o que foi guardado
+    const semSug = !(A.salarios && A.salarios[q]!=null) || (q===pess[0] && !ve('projetos'));
+    const sug = semSug ? 0 : (A.salarios&&A.salarios[q]||0)*pS + (q===pess[0] ? ((D.projetos&&D.projetos.recebidoMes)||0)*pP : 0);
     const feito = (A.mes&&A.mes[q])||0; const p = sug ? feito/sug : 0;
     return `<div class="cat"><div class="row"><span style="font-weight:600">${esc(q)}</span>${p>=1?'<span class="tag ok">feito</span>':''}<span class="sp"></span>
-      <span class="r">${k(feito)} / ${k(sug)}</span></div><div class="bar"><i style="width:${Math.min(100,p*100)}%"></i></div>
+      <span class="r">${k(feito)}${semSug?'':' / '+k(sug)}</span></div>${semSug?'':`<div class="bar"><i style="width:${Math.min(100,p*100)}%"></i></div>`}
       <div class="mono small muted" style="margin-top:6px">total guardado: ${brl((A.total&&A.total[q])||0,false)}</div></div>`;
   }).join('');
   const AL = A.lista||[];
@@ -712,8 +730,8 @@ function renderSalarios(){
   const S = D.salarios||[];
   $('salList').innerHTML = S.length ? S.map(x=>`<div class="it"><div class="d"><div class="a">${esc(x.quem)}</div>
     <div class="b">${x.desde?'desde '+ymShort(x.desde):''}${x.proximo?' · '+brl(x.proximo.valor,false)+' a partir de '+ymShort(x.proximo.desde):''}</div></div>
-    <div class="r">${brl(x.valor,false)}</div><button class="pill" onclick="abreSalario('${encodeURIComponent(x.quem)}')">editar</button></div>`).join('')
-    : '<div class="empty">Nenhum salário encontrado na aba Recorrentes.</div>';
+    <div class="r">${brl(x.valor,false)}</div>${editaSalario(x.quem)?`<button class="pill" onclick="abreSalario('${encodeURIComponent(x.quem)}')">editar</button>`:''}</div>`).join('')
+    : `<div class="empty">${ve('salarios')?'Nenhum salário encontrado na aba Recorrentes.':'Sem acesso aos salários.'}</div>`;
 }
 let REGRAS_ED = null;
 function renderRegras(){
@@ -792,6 +810,7 @@ async function enviaLancamento(){
 
 let SHEET_HTML = null;
 function abreSheetRegra(r){
+  if(!pode('cats')){ toast('🔒 Você só pode ver as regras'); return; }
   const s = $('sheet'); if(!SHEET_HTML) SHEET_HTML = s.innerHTML;
   s.dataset.modo='regra';
   s.innerHTML = `<div class="grab"></div><div class="hd"><div class="ic">✳︎</div><div class="lbl">Regra</div></div>
@@ -808,6 +827,7 @@ function abreForm(html){
 }
 const hojeISO = () => new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
 function abreAporte(){
+  if(!pode('metas')){ toast('🔒 Você só pode ver as metas'); return; }
   const pess = (D&&D.pessoas&&D.pessoas.length)? D.pessoas : ['Bruno','Amanda'];
   const dest = (D&&D.aportes&&D.aportes.destinos&&D.aportes.destinos.length) ? D.aportes.destinos : ['Reserva de emergência','Outros investimentos'];
   abreForm(`<div class="hd"><div class="ic">＋</div><div class="lbl">Aporte</div></div>
@@ -887,7 +907,7 @@ function setSeg(id, v){ if(!$(id)) return; $(id).querySelectorAll('button').forE
 function ligaSegs(){
   document.querySelectorAll('.seg').forEach(s=>s.querySelectorAll('button').forEach(b=>b.onclick=()=>{
     setSeg(s.id, b.dataset.v);
-    if(s.id==='segQuem'){ cfg.quem=b.dataset.v; LS.set('quem',cfg.quem); LS.set('prjOn', null); renderHoje(); aplicaNavPrj(); }
+    if(s.id==='segQuem'){ cfg.quem=b.dataset.v; LS.set('quem',cfg.quem); LS.set('prjOn', null); renderEu(); renderHoje(); renderSalarios(); aplicaNavPrj(); }
     if(s.id==='segMapa'){ cfg.mapa=b.dataset.v; LS.set('mapa',cfg.mapa); renderHoje(); }
     if(s.id==='segFundo'){ cfg.fundo=b.dataset.v; LS.set('fundo',cfg.fundo); aplicaVisual(); }
     if(s.id==='segTipo'){ preencheSelects(); }
@@ -918,9 +938,8 @@ function aplicaVisual(){
   $('swCor').innerHTML = CORES.map(c=>`<button style="background:${c}" class="${c===cfg.cor?'on':''}" onclick="cfg.cor='${c}';LS.set('cor','${c}');aplicaVisual()"></button>`).join('');
 }
 function salvaConexao(){
-  cfg.url = $('cfgUrl').value.trim(); cfg.token = $('cfgTok').value.trim();
-  LS.set('url',cfg.url); LS.set('token',cfg.token);
-  toast(cfg.url ? 'Conectando…' : 'Conexão removida'); LS.set('cache',null); D=null; carregar();
+  trocaChave($('cfgUrl').value.trim(), $('cfgTok').value.trim());
+  toast(cfg.url ? 'Conectando…' : 'Conexão removida'); carregar();
 }
 
 /* ---------- navegação ---------- */
@@ -1019,6 +1038,9 @@ function campoHTML(c){
 }
 /** abre um formulário: {titulo, icone, aside, campos:[...], acoes:[{txt, fn, estilo, confirma}]} */
 function form(cfgF){
+  if(cfgF.area && !pode(cfgF.area)){          // só leitura: mostra os dados sem os botões
+    cfgF.acoes = []; cfgF.campos = cfgF.campos.concat({tipo:'info', id:'_ro', html:'🔒 Você pode ver, mas não alterar.'});
+  }
   FORM = cfgF;
   const linhas = []; let par = null;
   cfgF.campos.forEach(c=>{
@@ -1064,7 +1086,7 @@ async function op(acao, body){            // chamada que altera dados
 // dados novos que vieram junto com a resposta de uma alteração (evita uma segunda viagem)
 let _fresco = 0;
 function aplicaDados(j, atual){
-  D = j; if(atual) LS.set('cache', j); guardaMes(j);
+  guardaMes(j); D = j; if(atual) LS.set('cache', j);
   render(); _fresco = Date.now();
   window._erroSync = null; const h = new Date(); status('ok', 'Atualizado às '+String(h.getHours()).padStart(2,'0')+':'+String(h.getMinutes()).padStart(2,'0'));
 }
@@ -1139,7 +1161,7 @@ function formCategoria(nomeEnc, tipo){
                : op('categoria',{op:'criar', tipo, nome:v.nome, orcamento:v.orc, exemplos:v.ex});
     }}];
   if(c) acoes.push({txt:'Excluir', estilo:'danger', confirma:'Toque de novo para excluir', fn: v=>op('categoria',{op:'excluir', tipo, nome:c.nome, moverPara:v.mover})});
-  form({titulo: c?'Categoria':'Nova categoria'+(tipo==='Receita'?' de receita':''), icone:'◎', campos, acoes});
+  form({area:'cats', titulo: c?'Categoria':'Nova categoria'+(tipo==='Receita'?' de receita':''), icone:'◎', campos, acoes});
 }
 
 /* =================== GASTOS · LANÇAMENTOS =================== */
@@ -1163,7 +1185,7 @@ function formLanc(linha){
   const u = LANC_CACHE.find(x=>x.linha===linha) || (D.ultimos||[]).find(x=>x.linha===linha);
   if(!u){ toast('Atualize a lista e tente de novo'); return; }
   const cats = u.tipo==='Receita' ? catsRec() : catsDesp();
-  form({titulo:'Lançamento', icone:'✎', aside: u.origem ? esc(u.origem) : '',
+  form({area:'lanc', titulo:'Lançamento', icone:'✎', aside: u.origem ? esc(u.origem) : '',
     campos:[
       {id:'valor', tipo:'valor', grande:true, valor:u.valor},
       {id:'descricao', label:'Descrição', valor:u.desc},
@@ -1193,7 +1215,7 @@ function renderFatMes(){
 }
 function formFatura(i){
   const f = D.faturasMes[i];
-  form({titulo:'Fatura real', icone:'🧾', aside: ymShort(f.ym), campos:[
+  form({area:'contas', titulo:'Fatura real', icone:'🧾', aside: ymShort(f.ym), campos:[
       {tipo:'info', id:'_i', html:`<b>${esc(f.nome)}</b><br>Previsto pelo que foi lançado: ${brl(f.previsto)}. Digite o total da fatura do banco; a diferença aparece como "não identificado".`},
       {id:'valor', tipo:'valor', grande:true, valor:f.real, foco:true}],
     acoes:[{txt:'Salvar', fn: v=>op('fatura',{nome:f.nome, ym:f.ym, valor:v.valor})},
@@ -1242,10 +1264,10 @@ function formRecorrente(linha){
     acoes.push({txt:'Mudar valor a partir de…', estilo:'ghost', fn: ()=>{ formRecValor(r); return false; }});
     acoes.push({txt:'Excluir', estilo:'danger', confirma:'Toque de novo para excluir', fn: ()=>op('recorrente',{op:'excluir', linha:r.linha, desc:r.desc})});
   }
-  form({titulo: r?'Recorrente':'Nova recorrente', icone:'🔁', aside: r&&!r.ativo?'encerrada':'', campos, acoes});
+  form({area:'recorrentes', titulo: r?'Recorrente':'Nova recorrente', icone:'🔁', aside: r&&!r.ativo?'encerrada':'', campos, acoes});
 }
 function formRecValor(r){
-  form({titulo:'Novo valor', icone:'🔁', aside:esc(r.desc), campos:[
+  form({area:'recorrentes', titulo:'Novo valor', icone:'🔁', aside:esc(r.desc), campos:[
       {id:'valor', tipo:'valor', grande:true, ph:brl(r.valor), foco:true},
       {id:'aPartir', label:'A partir de', tipo:'select', valor:mesAtual(), opcoes:mesesOpts()},
       {tipo:'info', id:'_i', html:'Os meses anteriores continuam com o valor antigo. Para cancelar uma assinatura, use "Encerrar".'},
@@ -1270,7 +1292,7 @@ function formVontade(i){
     if(!precisa(x,[['nome','nome'],['valor','valor alvo']])) return false;
     return v ? op('vontade',{op:'editar', linha:v.linha, nomeAtual:v.nome, ...x}) : op('vontade',{op:'criar', ...x}); }}];
   if(v) acoes.push({txt:'Excluir', estilo:'danger', confirma:'Toque de novo para excluir', fn: ()=>op('vontade',{op:'excluir', linha:v.linha, nomeAtual:v.nome})});
-  form({titulo: v?'Vontade':'Nova vontade', icone:'🎯', campos, acoes});
+  form({area:'metas', titulo: v?'Vontade':'Nova vontade', icone:'🎯', campos, acoes});
 }
 
 /* =================== PROJETOS =================== */
@@ -1294,7 +1316,7 @@ function renderPrjList(){
 function formParcela(i, j){
   const p = D.projetosLista[i]; const q = j!==undefined ? p.parcelas[j] : null;
   if(!q){
-    form({titulo:'Nova parcela', icone:'💵', aside:esc(p.contratante), campos:[
+    form({area:'projetos', titulo:'Nova parcela', icone:'💵', aside:esc(p.contratante), campos:[
         {id:'valor', tipo:'valor', grande:true, foco:true},
         {id:'parcela', label:'Nome', ph:'Ex.: Parcela 3/4, Aditivo'},
         {id:'prevista', label:'Data prevista', tipo:'data', valor:hojeISO(), meia:true},
@@ -1303,7 +1325,7 @@ function formParcela(i, j){
     return;
   }
   const rec = !!q.recebida;
-  form({titulo: q.parcela, icone:'💵', aside: esc(p.contratante), campos:[
+  form({area:'projetos', titulo: q.parcela, icone:'💵', aside: esc(p.contratante), campos:[
       {id:'valor', label:'Valor', tipo:'valor', valor:q.valor},
       {id:'prevista', label:'Data prevista', tipo:'data', valor:q.prevista, meia:true},
       {id:'recebida', label:'Data recebida', tipo:'data', valor:q.recebida || hojeISO(), meia:true},
@@ -1338,7 +1360,7 @@ function formProjeto(i){
     if(!precisa(v,[['contratante','contratante'],['obra','obra'],['valor','valor']])) return false;
     return p ? op('projeto',{op:'editar', linha:p.linha, contratante:p.contratante, campos:v}) : op('projeto',{op:'criar', campos:v}); }}];
   if(p) acoes.push({txt:'Excluir projeto', estilo:'danger', confirma:'Exclui o projeto e as parcelas. Toque de novo', fn: ()=>op('projeto',{op:'excluir', linha:p.linha, contratante:p.contratante})});
-  form({titulo: p?'Projeto':'Novo projeto', icone:'📐', campos, acoes});
+  form({area:'projetos', titulo: p?'Projeto':'Novo projeto', icone:'📐', campos, acoes});
 }
 
 /* =================== ABAS INTERNAS / PROJETOS VISÍVEL =================== */
@@ -1349,10 +1371,10 @@ function ligaTabs(id, pref){
     if(b.dataset.v==='lanc') buscaLanc();
   });
 }
-function prjVisivel(){ const v = LS.get('prjOn', null); return v===null ? cfg.quem!=='Amanda' : v; }
+function prjVisivel(){ if(!ve('projetos')) return false; const v = LS.get('prjOn', null); return v===null ? (!eu().legado || cfg.quem!=='Amanda') : v; }
 function aplicaNavPrj(){
   const on = prjVisivel(); $('navPrj').style.display = on ? '' : 'none'; setSeg('segPrjOn', on?'sim':'nao');
-  document.querySelectorAll('.soBruno').forEach(e=>e.style.display = cfg.quem==='Amanda' ? 'none' : '');
+  document.querySelectorAll('.soAuditoria').forEach(e=>e.style.display = pode('auditoria') ? '' : 'none');
   if($('pwItau') && document.activeElement!==$('pwItau')){ $('pwItau').value = LS.get('pdfsenha.itau',''); $('pwPorto').value = LS.get('pdfsenha.porto',''); }
   if(!on && $('p-projetos').classList.contains('on')) $('nav').querySelector('button[data-p=hoje]').click();
 }
@@ -1425,7 +1447,7 @@ function formPagar(chEnc, ym){
       {op:'pagar', chave:c.chave, ym, valor:v.valor, data:v.data, quem:cfg.quem}, '✅ Paga')});
   else acoes.push({txt:'Desfazer pagamento', estilo:'ghost', fn: ()=>otimista(c, ym, {status:'pendente', pago:null}, {op:'desfazer', chave:c.chave, ym}, '↩️ Marcada como não paga')});
   if(c.tipo==='rec') acoes.push({txt:'Editar conta', estilo:'ghost', fn: ()=>{ formRecorrente(c.linhaRec); return false; }});
-  form({titulo:'Conta', icone:'💸', aside:`<span class="tag ${c.status==='atrasada'?'red':c.status==='paga'?'ok':''}">${esc(ST_TXT[c.status]||'')}</span>`, campos, acoes});
+  form({area:'contas', titulo:'Conta', icone:'💸', aside:`<span class="tag ${c.status==='atrasada'?'red':c.status==='paga'?'ok':''}">${esc(ST_TXT[c.status]||'')}</span>`, campos, acoes});
 }
 // muda a tela na hora e grava na planilha por trás; se der erro, avisa e volta como estava
 function otimista(c, ym, mudanca, corpo, msg){
@@ -1443,7 +1465,7 @@ function otimista(c, ym, mudanca, corpo, msg){
 }
 function formCodigo(){
   const c = window._pc;
-  form({titulo:'Código do mês', icone:'📋', aside:esc(c.desc), campos:[
+  form({area:'contas', titulo:'Código do mês', icone:'📋', aside:esc(c.desc), campos:[
       {tipo:'info', id:'_c', html:'Use só se a conta veio em papel ou por outro lugar. Cole o código de barras ou o Pix copia e cola deste mês.'},
       {id:'codigo', label:'Código', tipo:'area', valor:c.codigo||'', ph:'Cole aqui', foco:true}],
     acoes:[{txt:'Salvar código', fn: v=>op('pagar',{op:'codigo', chave:c.chave, ym:c._ym, codigo:v.codigo})}]});
@@ -1575,6 +1597,140 @@ async function lancaAuditoria(){
   const b=$('auBtn'); b.disabled=true; b.textContent='Lançando…';
   try{ const r = await api('audlancar',{itens}); fechaSheet(); toast(r.mensagem||'Lançado'); carregar(D.mes===mesAtual()?undefined:D.mes); }
   catch(e){ toast('Erro: '+e.message); b.disabled=false; b.textContent='Lançar marcados'; }
+}
+
+/* =================== USUÁRIOS E PERMISSÕES ===================
+   Quem manda é o script (ele recusa e filtra). Aqui só ajustamos a tela ao que a pessoa pode. */
+const TUDO = {lanc:'editar', contas:'editar', recorrentes:'editar', cats:'editar', metas:'editar', salarios:'editar', projetos:'editar', auditoria:'editar'};
+// chave antiga (igual para os dois) ou demonstração: vale o "Quem está usando", como sempre foi
+function eu(){
+  const e = D && D.eu;
+  if(e && !e.legado) return e;
+  const am = cfg.quem==='Amanda';
+  return {nome:cfg.quem, admin:!am, legado:true, perms: am ? Object.assign({}, TUDO, {auditoria:'nao'}) : TUDO};
+}
+const pode = area => eu().admin || eu().perms[area]==='editar';
+const ve = area => eu().admin || (eu().perms[area]||'nao')!=='nao';
+const editaSalario = q => pode('salarios') || (eu().perms.salarios!=='nao' && q===eu().nome);
+
+function esqueceDados(){                      // dados guardados neste celular (a chave e os gostos ficam)
+  Object.keys(MESES_CACHE).forEach(k=>delete MESES_CACHE[k]);
+  LS.set('mesCache', {}); LS.set('cache', null); LS.set('eu', null); LANC_CACHE = []; _preOk = 0; _fresco = 0; _pedido++;
+}
+/** Confere quem o script disse que somos. Se a pessoa ou as permissões mudaram, joga fora os meses guardados. */
+function confereEu(j){
+  if(!j || !j.eu) return;
+  const s = JSON.stringify(j.eu), antes = LS.get('eu', null);
+  if(antes!==null && antes!==s){ Object.keys(MESES_CACHE).forEach(k=>delete MESES_CACHE[k]); LS.set('mesCache', {}); LANC_CACHE = []; _preOk = 0; }
+  if(antes!==s) LS.set('eu', s);
+  if(!j.eu.legado && cfg.quem!==j.eu.nome){ cfg.quem = j.eu.nome; LS.set('quem', cfg.quem); }
+}
+function trocaChave(url, token){
+  cfg.url = url; cfg.token = token; LS.set('url', url); LS.set('token', token); LS.set('prjOn', null);
+  $('cfgUrl').value = url; $('cfgTok').value = token;
+  esqueceDados(); D = null;
+}
+function renderEu(){
+  const e = eu(), demo = !!D.demo;
+  $('rowQuem').style.display = (demo || e.legado) ? '' : 'none';
+  $('rowPrj').style.display = ve('projetos') ? '' : 'none';
+  $('euNome').textContent = demo ? 'demonstração' : e.legado ? 'chave antiga' : e.nome;
+  $('btnMinhaChave').style.display = (!demo && !e.legado) ? '' : 'none';
+  $('cardLembrete').style.display = e.admin ? '' : 'none';
+  $('cardUsuarios').style.display = (e.admin && !demo && D.eu) ? '' : 'none';
+  $('fab').style.display = pode('lanc') ? '' : 'none';
+}
+
+/* ---- convite: LUKE1.<base64url de {u:endereço, c:código}> ---- */
+const paraB64 = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const deB64 = s => decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/'))));
+function lerConvite(txt){
+  const m = String(txt||'').match(/LUKE1\.([A-Za-z0-9_-]+)/); if(!m) return null;
+  try{ const o = JSON.parse(deB64(m[1])); return /^https:\/\/script\.google\.com\//.test(o.u) || /^http:\/\/localhost[:/]/.test(o.u) ? o : null; }catch(e){ return null; }
+}
+async function usaConvite(){
+  const o = lerConvite($('cfgConvite').value), b = $('btnConvite');
+  if(!o || !o.c){ toast('Cole o convite inteiro (começa com LUKE1.)'); return; }
+  b.disabled = true; b.textContent = 'Entrando…';
+  try{
+    const j = await api('resgatar', {codigo:o.c}, {url:o.u, token:''});
+    trocaChave(o.u, j.chave); cfg.quem = j.nome; LS.set('quem', j.nome); $('cfgConvite').value = '';
+    toast('Bem-vindo(a), '+j.nome+'! Carregando…'); carregar();
+  }catch(e){ toast('Erro: '+e.message); }
+  b.disabled = false; b.textContent = 'Entrar com convite';
+}
+
+/* ---- tela do administrador ---- */
+let USU = null;
+const quando = s => s ? new Date(s).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) : '';
+async function abreUsuarios(){
+  abreForm('<div class="hd"><div class="ic">👥</div><div class="lbl">Usuários</div></div><div class="empty" id="usuSt">Carregando…</div>');
+  try{ USU = await api('usuarios',{op:'listar'}); mostraUsuarios(); }
+  catch(e){ const s=$('usuSt'); if(s) s.textContent = 'Erro: '+e.message; }
+}
+function mostraUsuarios(){
+  const leg = eu().legado;
+  const lin = (u,i) => `<div class="card" style="margin:0 0 10px"><div class="row"><b>${esc(u.nome)}</b><span class="sp"></span><span class="tag ${u.ativo?'ok':''}">${u.ativo?'com chave própria':u.convite?'convite enviado':'sem chave própria'}</span></div>
+    <div class="small muted" style="margin:6px 0 10px">${u.admin?'Administrador: vê e altera tudo.':u.convite?'Convite vale até '+quando(u.convite)+'.':u.desde?'Chave em uso desde '+quando(u.desde)+'.':'Ainda não entrou com a chave própria.'}</div>
+    ${u.admin ? (leg||!u.ativo ? '<button class="btn wide" id="btnNovaChave" onclick="novaMinhaChave()">Criar minha chave nova</button>' : '<button class="btn ghost wide" id="btnNovaChave" onclick="novaMinhaChave()">Trocar minha chave</button>')
+      : `<div class="stack"><button class="btn wide" onclick="criaConvite(${i})">${u.ativo?'Convidar de novo (troca a chave)':'Criar convite'}</button>
+         <button class="btn ghost wide" onclick="formPermissoes(${i})">Permissões</button>
+         ${u.ativo||u.convite?`<button class="btn danger wide" onclick="cancelaAcesso(${i},this)">Cancelar acesso</button>`:''}</div>`}</div>`;
+  const a = USU.antiga;
+  abreForm(`<div class="hd"><div class="ic">👥</div><div class="lbl">Usuários</div></div>${USU.usuarios.map(lin).join('')}
+    ${a.ativa ? `<div class="card" style="margin:0"><b>Chave antiga</b><div class="small muted" style="margin:6px 0 10px">Vale para qualquer um e dá acesso total.${a.uso?' Último uso: '+quando(a.uso)+'.':''} Cancele só depois que os dois celulares e os atalhos estiverem com as chaves novas.</div>
+      <button class="btn danger wide" ${leg?'disabled style="opacity:.5"':''} onclick="cancelaAntiga(this)">${leg?'Crie sua chave nova primeiro':'Cancelar chave antiga'}</button></div>` : ''}`);
+}
+function confirmaBotao(b, txt){                // primeiro toque arma, segundo confirma
+  if(b.dataset.armado==='1') return true;
+  const t = b.textContent; b.dataset.armado='1'; b.textContent = txt;
+  setTimeout(()=>{ b.dataset.armado=''; b.textContent = t; }, 3500); return false;
+}
+async function opUsu(corpo){ USU = await api('usuarios', corpo); return USU; }
+async function novaMinhaChave(){
+  const b = $('btnNovaChave');
+  if(!eu().legado && !confirmaBotao(b, 'Os atalhos vão precisar da nova. Toque de novo')) return;
+  b.disabled = true;
+  try{
+    const j = await opUsu({op:'minhachave'});
+    trocaChave(cfg.url, j.chave); await carregar();      // o primeiro uso ativa a chave nova
+    if(!D || !D.eu || D.eu.legado){ toast('Chave criada, mas ainda não confirmei. Abra o app de novo com internet.'); return; }
+    fechaSheet(); toast('Chave nova em uso ✓ Copie em Ajustes › Conexão e troque nos seus atalhos.');
+  }catch(e){ toast('Erro: '+e.message); b.disabled = false; }
+}
+async function criaConvite(i){
+  const nome = USU.usuarios[i].nome;
+  try{
+    const j = await opUsu({op:'convite', nome});
+    window._conv = 'LUKE1.'+paraB64(JSON.stringify({u:cfg.url, c:j.codigo}));
+    window._convTxt = `Convite do Luke para ${nome} (vale até ${quando(j.expira)}, uma vez só).\nNo app Luke: Ajustes › Conexão › cole aqui embaixo e toque em "Entrar com convite".\n\n${_conv}`;
+    abreForm(`<div class="hd"><div class="ic">✉️</div><div class="lbl">Convite · ${esc(nome)}</div></div>
+      <div class="small muted" style="line-height:1.5">Mande só para ${esc(nome)}. Funciona uma vez e vale até ${quando(j.expira)}. A pessoa cola no app dela, em Ajustes › Conexão.</div>
+      <div class="codebox">${esc(_conv)}</div>
+      <div class="stack">${navigator.share?'<button class="btn wide" onclick="navigator.share({text:_convTxt}).catch(()=>{})">Enviar</button>':''}
+      <button class="btn ghost wide" onclick="copiar(_convTxt,'Convite copiado ✓')">📋 Copiar convite</button>
+      <button class="btn ghost wide" onclick="mostraUsuarios()">Voltar</button></div>`);
+  }catch(e){ toast('Erro: '+e.message); }
+}
+async function cancelaAcesso(i, b){
+  if(!confirmaBotao(b, 'O celular e os atalhos param. Toque de novo')) return;
+  try{ const j = await opUsu({op:'cancelar', nome:USU.usuarios[i].nome}); toast(j.mensagem); mostraUsuarios(); }catch(e){ toast('Erro: '+e.message); }
+}
+async function cancelaAntiga(b){
+  if(!confirmaBotao(b, 'Quem usa a antiga perde o acesso. Toque de novo')) return;
+  try{ const j = await opUsu({op:'cancelarantiga'}); toast(j.mensagem); mostraUsuarios(); }catch(e){ toast('Erro: '+e.message); }
+}
+function formPermissoes(i){
+  const u = USU.usuarios[i], VE = [{v:'ver',t:'Só ver'},{v:'editar',t:'Ver e editar'}];
+  const c = (id, label, opcoes) => ({id, label, tipo:'select', valor:u.perms[id], opcoes});
+  form({titulo:'Permissões', icone:'🔐', aside:esc(u.nome), campos:[
+      c('lanc','Lançamentos (inclui os atalhos)',VE), c('contas','Contas a pagar e faturas',VE), c('recorrentes','Recorrentes',VE),
+      c('cats','Categorias e regras',VE), c('metas','Metas, aportes e vontades',VE),
+      c('salarios','Salários',[{v:'nao',t:'Não vê nenhum'},{v:'proprio',t:'Vê e edita só o próprio'},{v:'ver',t:'Vê os dois, edita o próprio'},{v:'editar',t:'Vê e edita os dois'}]),
+      c('projetos','Projetos e recebimentos',[{v:'nao',t:'Sem acesso'}].concat(VE)),
+      c('auditoria','Auditoria e PDFs das faturas',[{v:'nao',t:'Sem acesso'},{v:'editar',t:'Com acesso'}]),
+      {tipo:'info', id:'_p', html:'O total de receitas e a sobra da casa sempre aparecem. Lembrete por e-mail e usuários são só do administrador.'}],
+    acoes:[{txt:'Salvar permissões', fn: async v=>{ const j = await opUsu({op:'permissoes', nome:u.nome, perms:v}); return {mensagem:j.mensagem, semRecarregar:true}; }}]});
 }
 
 /* =================== DEMO: busca local =================== */

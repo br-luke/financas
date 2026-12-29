@@ -1,5 +1,5 @@
 // Luke · cache do "esqueleto" do app para abrir rápido e funcionar offline.
-const CACHE = 'luke-v2';
+const CACHE = 'luke-v3';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
